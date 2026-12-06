@@ -148,6 +148,7 @@ All optional.
 | **Responsive by default** | The image follows every sentence. Optional anti-flicker controls calm it down |
 | **Transitions and effects** | Cross-fade, cut or bounce, plus a per-emotion effect: shake, pulse, jump, tremble or droop |
 | **OBS scenes and filters** | The emotion can switch OBS scenes or turn filters on, via OBS's built-in WebSocket server |
+| **Subtitles (optional)** | Show what you say as subtitles, as an OBS source of their own that you place anywhere. Needs Live Subtitles, a separate app; neither app needs the other |
 | **Mic remembered by name** | Plugging in a headset or webcam doesn't switch the app to the wrong input |
 | **Stop/Start listening** | Pausing closes the mic completely (your system's mic indicator goes off) and shows neutral |
 | **Backup** | Export images, triggers and settings as one zip; import on another PC |
@@ -484,6 +485,15 @@ The emotion can switch OBS scenes and/or turn on filters, through the WebSocket 
 
 OBS follows the emotion on screen, including a held one, but not word triggers. Renamed or removed scenes and filters are reported without disconnecting. If OBS isn't running, the app retries every few seconds. The OBS address and password stay in `config.yaml` on your PC: never sent to the setup page, never in backups.
 
+## Subtitles (with Live Subtitles)
+
+Emotion Overlay can put your speech on stream as subtitles, in a Browser source of their own, apart from the image. The subtitles come from **[Live Subtitles](https://github.com/pjang123/live-subtitles)**, a separate app: install it only if you want subtitles (and Live Subtitles works without this app too).
+
+1. Install and start Live Subtitles, and set up its microphone, language and caption look on its own setup page (http://127.0.0.1:8766/setup).
+2. In OBS, add a second **Browser** source with the URL `http://127.0.0.1:8765/subtitles`, e.g. 1600 × 300, and drag it where the subtitles should go. The setup page's **Subtitles** page has the address to copy and says whether Live Subtitles is running.
+
+The two apps can start in any order: until Live Subtitles is running, the subtitles source stays empty, and the subtitles appear within a few seconds once it starts. If Live Subtitles closes, its text disappears. (Live Subtitles' own overlay address works in OBS too, but shows an error page if you open OBS before starting it.) The font, size and colours come from Live Subtitles. Each app turns your speech into text on its own, so running both uses more processor time than either alone.
+
 ## Configuration file
 
 Settings live in `config.yaml` in the project folder. The setup page writes it, so you rarely need to edit it. Every key is optional. A few things can only be changed here, and need a restart: the models, devices (other than via the setup page's Processor setting), the server address, upload limits and debug recording.
@@ -590,6 +600,9 @@ obs:                        # OBS remote control (see "OBS scenes and filters");
   scenes: {}                # e.g. {anger: Rage scene}
   filter_source: ""         # source whose filters are toggled
   filters: {}               # e.g. {anger: Angry red}
+
+subtitles:                  # the /subtitles source (see "Subtitles"); not in backups
+  port: 8766                # where Live Subtitles runs
 
 debug:                      # privacy: both off; nothing is written to disk unless enabled
   save_audio: false         # save each sentence as a WAV in data/debug/
@@ -711,6 +724,7 @@ The voice model is done before the words on both (on the CPU in all 28 test sent
 - **The overlay never receives transcripts.** Only the setup page gets them.
 - **Calibration keeps only numbers.** `data/calibration.json` holds fitted corrections and accuracy figures, not recordings or words. It's left out of backups.
 - **OBS control is off unless you turn it on,** and then only talks to the address you enter. Its password stays in `config.yaml`.
+- **Subtitles only show if you add the `/subtitles` source.** That page shows Live Subtitles' overlay from this PC (`127.0.0.1`), and the setup page checks whether Live Subtitles is running by asking it its name. Emotion Overlay never receives the subtitles' text, and Live Subtitles never receives anything from Emotion Overlay. The image overlay has nothing to do with subtitles.
 - **Your files stay local.** `config.yaml` and `data/` are in the project folder and excluded from git.
 - **Installing GPU support downloads from the vendor:** PyTorch from pytorch.org (`run-gpu.bat`, `--extra gpu`, `--extra amd`) or AMD's repo.radeon.com (`run-amd.bat`). Nothing about you is sent.
 
@@ -732,6 +746,7 @@ The server only listens on `127.0.0.1`, so other computers can't reach it. Web p
 | Script injection through file names or transcripts | The pages never insert HTML from data. A strict Content Security Policy allows only the app's own scripts |
 | A malicious backup zip (zip slip, zip bomb, disguised files) | Nothing is extracted by its path in the zip. Only expected entries are read, into memory, with limits on count and size. Every image is re-validated. Everything is checked before anything changes |
 | "Add from link" (image or recording) used to reach your network (router, localhost, cloud metadata) | Only http/https to **public** addresses, re-checked on every redirect, with no system proxy. Size-capped |
+| The subtitles page framing other pages | The Content Security Policy only allows framing Live Subtitles' overlay at `127.0.0.1` on the port you set. The app's own pages can't be framed by anything |
 | A shared setup that changes risky settings | Imports only apply display and detection settings. The server address, OBS connection, debug recording, models and limits are ignored |
 
 </details>
@@ -821,6 +836,7 @@ src/emotion_overlay/
   paths.py                 Where bundled files, settings and the cache live
   hotkeys.py               Windows global hotkeys
   obs.py                   OBS remote control (obs-websocket v5)
+  subtitles.py             Optional link to Live Subtitles (checks it's running; the /subtitles source)
   settings.py, config.py   Settings that can change live; the config file
   backup.py                Export and import of your setup
   server/                  FastAPI app, WebSocket hub, image picker, calibration control, security

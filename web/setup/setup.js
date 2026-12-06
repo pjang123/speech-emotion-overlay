@@ -2169,6 +2169,35 @@ async function resetHotkeys() {
   }
 }
 
+// --- subtitles (Live Subtitles, a separate app) ------------------------------------
+
+function renderSubtitles(info) {
+  $("subs-port").value = String(info.port);
+  const status = info.status;
+  $("subs-status").textContent = status ? status.message : "";
+  $("subs-open").hidden = !status?.running;
+  $("subs-open").href = info.setup_url;
+}
+
+async function loadSubtitles() {
+  try {
+    renderSubtitles(await api("/api/subtitles"));
+  } catch (err) {
+    flash("subs-msg", err.message, true);
+  }
+}
+
+async function saveSubtitles(patch, done = "Saved.") {
+  try {
+    const info = await sendJson("/api/subtitles", "PUT", patch);
+    renderSubtitles(info);
+    flash("subs-msg", done);
+  } catch (err) {
+    flash("subs-msg", err.message, true);
+    loadSubtitles();
+  }
+}
+
 // --- init -----------------------------------------------------------------------
 
 async function init() {
@@ -2213,6 +2242,15 @@ async function init() {
       $("hotkeys-enabled").checked ? "Hotkeys on." : "Hotkeys off."),
   );
   $("trigger-add").addEventListener("click", addTrigger);
+  $("subs-check").addEventListener("click", loadSubtitles);
+  const subtitlesUrl = `${location.origin}/subtitles`;
+  $("subs-url").textContent = subtitlesUrl;
+  $("subs-copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(subtitlesUrl);
+    $("subs-copy").textContent = "Copied";
+    setTimeout(() => ($("subs-copy").textContent = "Copy"), 1500);
+  });
+  $("subs-port").addEventListener("change", () => saveSubtitles({ port: Number($("subs-port").value) }));
   $("trigger-phrases").addEventListener("keydown", (e) => e.key === "Enter" && addTrigger());
 
   const groups = await api("/api/emotions");
@@ -2220,6 +2258,7 @@ async function init() {
   ui.imageGroups = groups.image_groups ?? groups.emotions;
   await Promise.all([
     loadImages(), loadDevices(), loadSettings(), loadManual(), loadCompute(), loadObs(), loadLongform(),
+    loadSubtitles(),
   ]);
 
   connect("/ws?debug=1", {

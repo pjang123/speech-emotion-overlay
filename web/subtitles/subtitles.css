@@ -1,0 +1,23 @@
+/* Transparent so OBS composites only the captions. */
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#subtitles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  visibility: hidden; /* until Live Subtitles says it's connected */
+}
+
+#subtitles.ready {
+  visibility: visible;
+}

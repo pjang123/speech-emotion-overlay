@@ -305,6 +305,17 @@ class ObsConfig(BaseModel):
         return value
 
 
+class SubtitlesConfig(BaseModel):
+    """Where Live Subtitles (a separate, optional app) runs.
+
+    The /subtitles page, a Browser source of its own in OBS, shows Live Subtitles'
+    overlay from this port. Like OBS, not a live "setting": changed through its own
+    API and left out of setup exports.
+    """
+
+    port: int = Field(8766, ge=1024, le=65535)  # Live Subtitles' server port
+
+
 class DebugConfig(BaseModel):
     save_audio: bool = False
     save_transcripts: bool = False
@@ -330,6 +341,7 @@ class AppConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     hotkeys: HotkeyConfig = Field(default_factory=HotkeyConfig)
     obs: ObsConfig = Field(default_factory=ObsConfig)
+    subtitles: SubtitlesConfig = Field(default_factory=SubtitlesConfig)
     debug: DebugConfig = Field(default_factory=DebugConfig)
     data_dir: Path = Path("data")
 

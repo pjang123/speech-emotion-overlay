@@ -37,6 +37,7 @@
       <p class="nav-group">Extras</p>
       <a href="#/words" data-page="words">Word triggers</a>
       <a href="#/keys" data-page="keys">Hotkeys</a>
+      <a href="#/subtitles" data-page="subtitles">Subtitles</a>
       <p class="nav-group">Fine-tune</p>
       <a href="#/calibrate" data-page="calibrate">Calibration</a>
       <a href="#/settings" data-page="settings">Settings</a>
@@ -160,7 +161,7 @@
             <button id="copy-url">Copy</button>
             <a id="open-overlay" class="button secondary" href="/overlay" target="_blank" rel="noopener">Open</a>
           </div>
-          <p class="hint after">Keep this program running while you stream.</p>
+          <p class="hint after">Keep this program running while you stream. Want subtitles too? They're a separate source: see <a href="#/subtitles">Subtitles</a>.</p>
           <details class="more">
             <summary>URL options</summary>
             <p>Add <code>?fit=cover</code> to fill the source and crop, or <code>?label=1</code> to show the emotion name (handy for testing).</p>
@@ -248,6 +249,43 @@
           <p id="hotkeys-problem" class="msg error"></p>
           <div id="hotkeys" class="hotkeys"></div>
           <p id="hotkeys-msg" class="msg"></p>
+        </section>
+      </div>
+
+      <!-- ============================== Subtitles ============================== -->
+      <div class="page" id="page-subtitles" hidden>
+        <section class="card">
+          <h2>Subtitles</h2>
+          <p class="hint">Show what you say as subtitles on stream, as their own OBS source, so you can put them anywhere, apart from your image. The subtitles come from <a href="https://github.com/pjang123/live-subtitles" target="_blank" rel="noopener"><strong>Live Subtitles</strong></a>, a separate app; you only need it if you want subtitles.</p>
+          <div class="row">
+            <span id="subs-status" class="mono muted small"></span>
+            <button id="subs-check" class="secondary">Check again</button>
+            <a id="subs-open" class="button secondary" href="#" target="_blank" rel="noopener" hidden>Open Live Subtitles</a>
+          </div>
+          <ol class="steps">
+            <li>Install and start Live Subtitles, and pick its microphone and caption look on its own setup page.</li>
+            <li>In OBS, add a second <strong>Browser</strong> source with this address, e.g. 1600 × 300, and drag it where the subtitles should go.</li>
+          </ol>
+          <div class="row url-row">
+            <code id="subs-url"></code>
+            <button id="subs-copy">Copy</button>
+          </div>
+          <details class="more">
+            <summary>More about subtitles</summary>
+            <ul>
+              <li>Start the two apps in any order. Until Live Subtitles is running, this source stays empty; the subtitles appear by themselves a few seconds after it starts.</li>
+              <li>The font, size, colours and language are set in Live Subtitles. Its own overlay address works in OBS too; this one just waits for it to start instead of showing an error.</li>
+              <li>Each app turns your speech into text on its own, so running both uses more processor time than either alone.</li>
+            </ul>
+          </details>
+          <details class="more">
+            <summary>Advanced</summary>
+            <label class="setting"><span class="setting-label">Live Subtitles' port</span>
+              <input id="subs-port" type="number" min="1024" max="65535" aria-label="Live Subtitles' port">
+            </label>
+            <p>Only change this if you changed the port in Live Subtitles' <code>config.yaml</code> (default 8766).</p>
+          </details>
+          <p id="subs-msg" class="msg"></p>
         </section>
       </div>
 

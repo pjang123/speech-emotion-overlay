@@ -27,6 +27,7 @@ from emotion_overlay.config import (
     HotkeyBinding,
     HotkeyConfig,
     ObsConfig,
+    SubtitlesConfig,
     default_hotkeys,
     save_config,
 )
@@ -51,6 +52,8 @@ from emotion_overlay.settings import (
     validate_settings,
 )
 from emotion_overlay.state_machine import EmotionState
+from emotion_overlay.subtitles import overlay_url as subtitles_url
+from emotion_overlay.subtitles import probe as probe_subtitles
 from emotion_overlay.triggers import Trigger, TriggerError, TriggerStore
 from emotion_overlay.triggers import match as match_trigger
 
@@ -111,6 +114,10 @@ class ObsMappingRequest(BaseModel):
     scenes: dict[str, str] | None = None
     filter_source: str | None = None
     filters: dict[str, str] | None = None
+
+
+class SubtitlesRequest(BaseModel):
+    port: int
 
 
 class ManualRequest(BaseModel):
@@ -189,6 +196,7 @@ def create_app(
     obs_factory: Callable[[ObsConfig, Callable[[dict[str, Any]], None]], ObsController]
     | None = None,
     longform_options: dict[str, Any] | None = None,  # tests: speech_prob, check_host
+    subtitles_probe: Callable[[int], dict[str, Any]] = probe_subtitles,
 ) -> FastAPI:
     store = ImageStore(config.data_dir, config.uploads.max_bytes, config.uploads.max_pixels)
     hub = Hub()
@@ -341,6 +349,12 @@ def create_app(
         persist()
         show(display.refresh())
 
+    def subtitles_message() -> dict[str, Any]:
+        """Tells the /subtitles page where Live Subtitles' overlay is."""
+        return {"type": "subtitles", "url": subtitles_url(config.subtitles.port)}
+
+    hub.publish(subtitles_message())
+
     calibration = CalibrationController(
         config, CalibrationStore(config.data_dir), engine, hub.publish, apply_patch
     )
@@ -372,7 +386,7 @@ def create_app(
     app = FastAPI(
         title="Emotion Overlay", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
-    install_security(app, config.server)
+    install_security(app, config.server, config.subtitles)
     app.mount("/static", _RevalidatedStaticFiles(directory=WEB_DIR), name="static")
 
     # --- pages ------------------------------------------------------------
@@ -388,6 +402,10 @@ def create_app(
     @app.get("/overlay", include_in_schema=False)
     def overlay_page() -> FileResponse:
         return FileResponse(WEB_DIR / "overlay" / "index.html", headers=REVALIDATE)
+
+    @app.get("/subtitles", include_in_schema=False)
+    def subtitles_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "subtitles" / "index.html", headers=REVALIDATE)
 
     # --- api --------------------------------------------------------------
 
@@ -632,6 +650,31 @@ def create_app(
         persist()
         controller.mappings_changed()
         return obs_info()
+
+    def subtitles_info() -> dict[str, Any]:
+        info = config.subtitles.model_dump(mode="json")
+        info["source_url"] = "/subtitles"  # the page to add to OBS
+        info["setup_url"] = f"http://127.0.0.1:{config.subtitles.port}/setup"
+        info["status"] = subtitles_probe(config.subtitles.port)
+        return info
+
+    @app.get("/api/subtitles")
+    def get_subtitles() -> dict[str, Any]:
+        return subtitles_info()
+
+    @app.put("/api/subtitles")
+    def put_subtitles(body: SubtitlesRequest) -> dict[str, Any]:
+        try:
+            new = SubtitlesConfig.model_validate(
+                {**config.subtitles.model_dump(), "port": body.port}
+            )
+        except ValidationError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        for name in type(new).model_fields:
+            setattr(config.subtitles, name, getattr(new, name))
+        persist()
+        hub.publish(subtitles_message())
+        return subtitles_info()
 
     @app.get("/api/settings")
     def get_settings() -> dict[str, Any]:
