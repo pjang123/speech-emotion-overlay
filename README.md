@@ -687,14 +687,13 @@ The emotion from your words is only as good as the transcript. Share of words ea
 | Speech | `base.en`, CPU (CPU default) | `small.en`, CPU | `large-v3-turbo`, GPU (GPU default) |
 |---|---|---|---|
 | One person reading clearly (28 lines) | 2.0% | 1.0% | 1.0% |
-| Indian-accented English ([Svarah](https://huggingface.co/datasets/ai4bharat/Svarah), 1,000 clips, 117 speakers) | 12.7% | 9.9% | 7.4% |
 | Unscripted meetings, headset mic ([AMI](https://huggingface.co/datasets/edinburghcstr/ami), 504 clips) | 17.1% | 15.9% | 15.1% |
 | The 28 read lines, with 3 people talking 5 dB quieter in the background | 37.0% | 21.0% | 12.5% |
 | Meetings, one mic on the table, people talking over each other (AMI, 634 clips) | 41.6% | 36.3% | 34.1% |
 | **Time per sentence** | **~0.4 s** | **~1.2 s** | **~0.1 s** |
 
-- **The GPU model is the most accurate and the fastest,** with the biggest gains where it matters on stream: accents and background voices.
-- **On a CPU, `small.en` is a middle ground:** about a fifth fewer mistakes than `base.en` with accents and 40% fewer with background voices, for about 0.8 s more per sentence. Set `asr.model: small.en` to use it.
+- **The GPU model is the most accurate and the fastest,** with the biggest gains where it matters on stream: background voices.
+- **On a CPU, `small.en` is a middle ground:** about 40% fewer mistakes than `base.en` with background voices, for about 0.8 s more per sentence. Set `asr.model: small.en` to use it.
 - **Crosstalk is hard for every model.** With background voices as loud as yours, all of them get about half the words or more wrong. A headset or a directional mic helps more than any model.
 - **Not every mistake is a real mishearing.** Some are writing styles ("70 %" vs "70%") or errors in the reference transcripts; they affect every model equally.
 
@@ -856,7 +855,7 @@ Created when you use the app, and kept on your PC: `config.yaml` (settings) and 
 - Emotion from text: [`j-hartmann/emotion-english-distilroberta-base`](https://huggingface.co/j-hartmann/emotion-english-distilroberta-base) by Jochen Hartmann
 - Emotion from voice: [`tiantiaf/wavlm-large-categorical-emotion`](https://huggingface.co/tiantiaf/wavlm-large-categorical-emotion) from Vox-Profile ([paper](https://arxiv.org/abs/2505.14648)), under the OpenRAIL licence on its model card
 - Reading video and audio files: [PyAV](https://github.com/PyAV-Org/PyAV) and [FFmpeg](https://ffmpeg.org/)
-- Evaluation data, not included in this repository: [RAVDESS](https://zenodo.org/records/1188976), © Livingstone & Russo 2018, CC BY-NC-SA 4.0; [Svarah](https://huggingface.co/datasets/ai4bharat/Svarah) by AI4Bharat, CC BY 4.0; [AMI Meeting Corpus](https://huggingface.co/datasets/edinburghcstr/ami), CC BY 4.0
+- Evaluation data, not included in this repository: [RAVDESS](https://zenodo.org/records/1188976), © Livingstone & Russo 2018, CC BY-NC-SA 4.0; [AMI Meeting Corpus](https://huggingface.co/datasets/edinburghcstr/ami), CC BY 4.0
 - Built with [FastAPI](https://fastapi.tiangolo.com/), [PyTorch](https://pytorch.org/), [sounddevice](https://python-sounddevice.readthedocs.io/) and [Pillow](https://python-pillow.org/)
 
 ## License
