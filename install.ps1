@@ -2,14 +2,16 @@
 #
 #   irm https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/install.ps1 | iex
 #
-# It downloads the app into %LOCALAPPDATA%\Programs\Emotion Overlay, adds Start menu and
-# desktop shortcuts, and starts it. Run the same line again to update: your pictures and
-# settings (config.yaml and data\ in that folder) are kept.
+# It asks a few questions first (graphics card, shortcuts), then downloads the app into
+# %LOCALAPPDATA%\Programs\Emotion Overlay and starts it. Run the same line again to update:
+# your answers, pictures and settings (config.yaml and data\ in that folder) are kept.
 #
-# Optional, set before running it:
-#   $env:EMOTION_OVERLAY_PROCESSOR = "cpu", "nvidia" or "amd"   use this instead of asking
-#   $env:EMOTION_OVERLAY_NO_START = "1"                         don't start the app at the end
-#   $env:EMOTION_OVERLAY_ARCHIVE = <URL or .zip path>           install from somewhere else
+# Optional, set before running it, to answer a question without being asked:
+#   $env:EMOTION_OVERLAY_PROCESSOR = "cpu", "nvidia" or "amd"
+#   $env:EMOTION_OVERLAY_DESKTOP = "1" or "0"     shortcut on the desktop
+#   $env:EMOTION_OVERLAY_MENU = "1" or "0"        shortcut in the Start menu
+#   $env:EMOTION_OVERLAY_NO_START = "1"           don't start the app at the end
+#   $env:EMOTION_OVERLAY_ARCHIVE = <URL or .zip>  install from somewhere else
 
 & {
     $ErrorActionPreference = "Stop"
@@ -17,10 +19,12 @@
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Name = "Emotion Overlay"
+    $Prefix = "EMOTION_OVERLAY"
     $Dir = Join-Path $env:LOCALAPPDATA "Programs\$Name"
-    $Archive = $env:EMOTION_OVERLAY_ARCHIVE
+    $Archive = [Environment]::GetEnvironmentVariable("${Prefix}_ARCHIVE")
     if (-not $Archive) { $Archive = "https://github.com/pjang123/speech-emotion-overlay/archive/refs/heads/main.zip" }
     $Launchers = @{ cpu = "run-cpu.bat"; nvidia = "run-gpu.bat"; amd = "run-amd.bat" }
+    $ShortcutFolders = @{ desktop = [Environment]::GetFolderPath("Desktop"); menu = [Environment]::GetFolderPath("Programs") }
 
     function Ask([string]$Question, [bool]$Default) {
         $hint = if ($Default) { "[Y/n]" } else { "[y/N]" }
@@ -29,17 +33,25 @@
         return $answer.Trim().ToLower().StartsWith("y")
     }
 
+    # An earlier answer, saved in the app folder so an update doesn't ask again.
+    function Get-Saved([string]$Key) {
+        $file = Join-Path $Dir ".$Key"
+        if (Test-Path $file) { return (Get-Content $file -Raw).Trim() }
+        return $null
+    }
+
+    function Save-Answer([string]$Key, [string]$Value) {
+        Set-Content -Path (Join-Path $Dir ".$Key") -Value $Value -Encoding ASCII
+    }
+
     function Choose-Processor {
-        $wanted = "$env:EMOTION_OVERLAY_PROCESSOR".Trim().ToLower()
+        $wanted = "$([Environment]::GetEnvironmentVariable("${Prefix}_PROCESSOR"))".Trim().ToLower()
         if ($wanted) {
-            if (-not $Launchers.ContainsKey($wanted)) { throw "EMOTION_OVERLAY_PROCESSOR must be cpu, nvidia or amd, not '$wanted'." }
+            if (-not $Launchers.ContainsKey($wanted)) { throw "${Prefix}_PROCESSOR must be cpu, nvidia or amd, not '$wanted'." }
             return $wanted
         }
-        $saved = Join-Path $Dir ".processor"
-        if (Test-Path $saved) {
-            $previous = (Get-Content $saved -Raw).Trim()
-            if ($Launchers.ContainsKey($previous)) { return $previous }
-        }
+        $previous = Get-Saved "processor"
+        if ($previous -and $Launchers.ContainsKey($previous)) { return $previous }
         $cards = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         $nvidia = $cards | Where-Object { $_ -match "NVIDIA" } | Select-Object -First 1
         $amd = $cards | Where-Object { $_ -match "Radeon.*RX\s*[79]\d{3}" } | Select-Object -First 1
@@ -53,6 +65,15 @@
             if (Ask "Try the graphics card anyway?" $false) { return "amd" }
         }
         return "cpu"
+    }
+
+    function Choose-Shortcut([string]$Key, [string]$Question) {
+        $wanted = [Environment]::GetEnvironmentVariable("${Prefix}_$($Key.ToUpper())")
+        if ($wanted -eq "1") { return $true }
+        if ($wanted -eq "0") { return $false }
+        $previous = Get-Saved "$Key-shortcut"
+        if ($previous) { return $previous -eq "yes" }
+        return Ask $Question $true
     }
 
     function Install-Files {
@@ -87,34 +108,50 @@
         }
     }
 
-    function Add-Shortcuts([string]$Launcher) {
-        $shell = New-Object -ComObject WScript.Shell
-        foreach ($folder in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
-            if (-not $folder) { continue }
-            $link = $shell.CreateShortcut((Join-Path $folder "$Name.lnk"))
-            $link.TargetPath = Join-Path $Dir $Launcher
-            $link.Arguments = "--open-browser"
-            $link.WorkingDirectory = $Dir
-            $link.Description = "Start $Name (close its window to quit)"
-            $link.Save()
+    function Set-Shortcut([string]$Folder, [bool]$Wanted, [string]$Launcher) {
+        if (-not $Folder) { return }
+        $path = Join-Path $Folder "$Name.lnk"
+        if (-not $Wanted) {
+            Remove-Item $path -Force -ErrorAction SilentlyContinue
+            return
         }
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+        $link.TargetPath = Join-Path $Dir $Launcher
+        $link.Arguments = "--open-browser"
+        $link.WorkingDirectory = $Dir
+        $link.Description = "Start $Name (close its window to quit)"
+        $link.Save()
     }
 
     try {
         $updating = Test-Path (Join-Path $Dir ".installed-files")
+        if ($updating) { Write-Host "Updating $Name in $Dir" } else { Write-Host "$Name will be installed in $Dir" }
+        Write-Host ""
         $processor = Choose-Processor
+        $desktop = Choose-Shortcut "desktop" "Add a shortcut to the desktop?"
+        $menu = Choose-Shortcut "menu" "Add it to the Start menu?"
+        Write-Host ""
+
         Install-Files
-        Set-Content -Path (Join-Path $Dir ".processor") -Value $processor -Encoding ASCII
+        Save-Answer "processor" $processor
+        Save-Answer "desktop-shortcut" $(if ($desktop) { "yes" } else { "no" })
+        Save-Answer "menu-shortcut" $(if ($menu) { "yes" } else { "no" })
         $launcher = $Launchers[$processor]
-        Add-Shortcuts $launcher
+        Set-Shortcut $ShortcutFolders.desktop $desktop $launcher
+        Set-Shortcut $ShortcutFolders.menu $menu $launcher
 
         Write-Host ""
         if ($updating) { Write-Host "$Name is updated." -ForegroundColor Green }
         else { Write-Host "$Name is installed." -ForegroundColor Green }
         Write-Host "  Folder:    $Dir"
-        Write-Host "  Runs on:   $processor  (to change it, see the README: Installation)"
-        Write-Host "  Start it:  the '$Name' shortcut on the desktop or in the Start menu"
-        if ("$env:EMOTION_OVERLAY_NO_START" -eq "1") { return }
+        Write-Host "  Runs on:   $processor"
+        $places = @()
+        if ($desktop) { $places += "on the desktop" }
+        if ($menu) { $places += "in the Start menu" }
+        if ($places) { Write-Host "  Start it:  the '$Name' shortcut $($places -join ' or ')" }
+        else { Write-Host "  Start it:  double-click $launcher in the folder above" }
+        Write-Host "  To change these answers, see the README (Installation)."
+        if ([Environment]::GetEnvironmentVariable("${Prefix}_NO_START") -eq "1") { return }
         Write-Host ""
         Write-Host "Starting it in a new window. The first start takes several minutes (it downloads"
         Write-Host "about 2 GB once); then the setup page opens in your browser. Keep that window open"

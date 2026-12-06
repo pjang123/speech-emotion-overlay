@@ -51,7 +51,7 @@ No technical knowledge needed. Works on Windows 10 and 11, Macs with Apple Silic
 
 ### Step 1: Install it
 
-You paste one line, and it does the rest: it downloads the app, adds a shortcut, and starts it.
+You paste one line and answer a few questions; it does the rest: it downloads the app, adds shortcuts where you want them, and starts it.
 
 **Windows**
 
@@ -62,7 +62,7 @@ You paste one line, and it does the rest: it downloads the app, adds a shortcut,
    irm https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/install.ps1 | iex
    ```
 
-3. If you have an NVIDIA graphics card, it asks whether to use it. Press **Enter** for yes: the app reacts faster and understands speech better. (AMD Radeon cards are offered too, but aren't tested yet.)
+3. It asks whether to add a shortcut to the desktop and to the Start menu. If you have an NVIDIA graphics card, it first asks whether to use it: say yes, the app reacts faster and understands speech better. (AMD Radeon cards are offered too, but aren't tested yet.) Type **y** or **n** and press **Enter**, or just press **Enter** for the suggested answer (the capital letter in `[Y/n]`).
 
 **Mac or Linux**
 
@@ -73,7 +73,8 @@ You paste one line, and it does the rest: it downloads the app, adds a shortcut,
    curl -LsSf https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/install.sh | sh
    ```
 
-3. Linux: if it says PortAudio is missing, run the `sudo` line it shows, then the line above again. With an NVIDIA graphics card, it asks whether to use it (press Return for yes). A Mac uses its graphics chip automatically.
+3. It asks whether to add a shortcut to the desktop, and to Launchpad (Mac) or the app menu (Linux). On Linux with an NVIDIA graphics card, it first asks whether to use it (say yes); a Mac uses its graphics chip automatically. Type **y** or **n** and press Return, or just Return for the suggested answer. On a Mac, if macOS asks whether Terminal may access the Desktop folder, click **Allow** (that's for the desktop shortcut).
+4. Linux: if it says PortAudio is missing, run the `sudo` line it shows, then the line above again.
 
 Prefer to download a ZIP, or want to see what the installer does? See [Installation](#installation).
 
@@ -85,7 +86,7 @@ The installer starts the app for you the first time.
 2. When it's ready, the setup page opens in your browser.
 3. Mac: when macOS asks whether Terminal may use the microphone, click **Allow**.
 
-**Next time**, start it with the **Emotion Overlay** shortcut: on the desktop or in the Start menu on Windows, in the app menu on Linux, or in the **Applications** folder inside your home folder on a Mac (or type `emotion-overlay` in Terminal).
+**Next time**, start it with the **Emotion Overlay** shortcut you chose: on the desktop, in the Start menu (Windows), in the app menu (Linux) or in Launchpad (Mac). On a Mac or Linux you can also type `emotion-overlay` in Terminal.
 
 > [!IMPORTANT]
 > Keep the app's window open while you use it. Closing it turns the app off.
@@ -195,12 +196,13 @@ Pick your system below. Every way of installing works the same once it's running
 
 ### One-line install (recommended)
 
-The lines from the [Beginner's guide](#step-1-install-it) download the app from this GitHub page, add a shortcut, and start it. Run the same line again to **update**: your pictures and settings are kept. You can read the scripts first: [`install.ps1`](install.ps1) (Windows), [`install.sh`](install.sh) (Mac, Linux).
+The lines from the [Beginner's guide](#step-1-install-it) ask a few questions, download the app from this GitHub page, add the shortcuts you chose, and start it. Run the same line again to **update**: your answers, pictures and settings are kept. You can read the scripts first: [`install.ps1`](install.ps1) (Windows), [`install.sh`](install.sh) (Mac, Linux).
 
 | | Windows | Mac, Linux |
 |---|---|---|
 | App folder (`config.yaml`, `data`) | `%LOCALAPPDATA%\Programs\Emotion Overlay` | `~/.local/share/emotion-overlay` |
-| Start it | **Emotion Overlay** shortcut (desktop, Start menu) | `emotion-overlay` in a terminal; Linux: the app menu; Mac: **Emotion Overlay** in `~/Applications` |
+| Shortcuts (if you chose them) | desktop, Start menu | desktop; Linux: the app menu; Mac: Launchpad (`~/Applications`) |
+| Start it without a shortcut | `run-cpu.bat` (or `run-gpu.bat` / `run-amd.bat`) in the app folder | `emotion-overlay` in a terminal |
 
 To **uninstall**, paste into PowerShell (Windows):
 
@@ -214,8 +216,9 @@ or into Terminal (Mac, Linux):
 curl -LsSf https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/uninstall.sh | sh
 ```
 
-- **What it does:** installs [uv](https://docs.astral.sh/uv/) if needed (uv installs Python and the packages on the first start), downloads this repository into the app folder, and adds the shortcut. It runs the same launchers as a ZIP install, described below for each system.
-- **Graphics card:** the installer asks when it finds an NVIDIA card (or an AMD card, which is untested) and remembers the answer. To change it later, run the install line again with your choice in front: Windows `$env:EMOTION_OVERLAY_PROCESSOR="nvidia"; irm … | iex`, Linux `curl … | EMOTION_OVERLAY_PROCESSOR=nvidia sh` (`cpu`, `nvidia` or `amd`).
+- **What it does:** installs [uv](https://docs.astral.sh/uv/) if needed (uv installs Python and the packages on the first start), downloads this repository into the app folder, and adds the shortcuts you chose. It runs the same launchers as a ZIP install, described below for each system.
+- **The questions:** a desktop shortcut; the Start menu (Windows), app menu (Linux) or Launchpad (Mac); and on Windows and Linux, when it finds an NVIDIA card (or an untested AMD card), whether to use it. Updates remember your answers instead of asking again.
+- **Changing an answer:** run the install line again with the answer in front, e.g. Windows `$env:EMOTION_OVERLAY_DESKTOP="0"; irm … | iex`, Mac/Linux `curl … | EMOTION_OVERLAY_DESKTOP=0 sh`. The answers: `EMOTION_OVERLAY_DESKTOP` and `EMOTION_OVERLAY_MENU` (`1` yes, `0` no), `EMOTION_OVERLAY_PROCESSOR` (`cpu`, `nvidia` or `amd`).
 - **Uninstalling** asks whether to keep your pictures and settings (so a later install finds them) and whether to delete the downloaded models. It leaves uv installed.
 
 **Check an install** with the self-test, which loads every model, runs each once without the microphone, and names the step that fails: `emotion-overlay --self-test` on a Mac or Linux after the one-line install; `run-cpu.bat --self-test` in the app folder on Windows (or `run-gpu.bat` / `run-amd.bat`), `bash run-mac.command --self-test` on a Mac, or `uv run --extra cpu python -m emotion_overlay --self-test` on Linux (with your `--extra`).

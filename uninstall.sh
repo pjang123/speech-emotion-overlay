@@ -58,8 +58,12 @@ main() {
         if ask "Delete the downloaded models ($size GB)?" "${EMOTION_OVERLAY_REMOVE_MODELS:-}" n; then remove_models=yes; fi
     fi
 
+    desk=""
+    if command -v xdg-user-dir >/dev/null 2>&1; then desk="$(xdg-user-dir DESKTOP 2>/dev/null || true)"; fi
+    if [ -z "$desk" ] || [ "$desk" = "$HOME" ]; then desk="$HOME/Desktop"; fi
     rm -f "$HOME/.local/bin/$COMMAND" "$HOME/Applications/$NAME.command" \
-        "${XDG_DATA_HOME:-$HOME/.local/share}/applications/$COMMAND.desktop"
+        "${XDG_DATA_HOME:-$HOME/.local/share}/applications/$COMMAND.desktop" "$desk/$COMMAND.desktop"
+    rm -rf "$HOME/Applications/$NAME.app" "$desk/$NAME.app"
     if [ -d "$DIR" ]; then
         if [ "$keep" = yes ]; then
             for f in "$DIR"/* "$DIR"/.[!.]*; do
