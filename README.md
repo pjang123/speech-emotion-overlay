@@ -39,38 +39,60 @@
 
 ## Beginner's guide
 
-No technical knowledge needed. This is written for Windows 10 and 11. On a Mac, follow [Installation → macOS](#macos) instead of Steps 1 and 2; on Linux, [Installation → Linux](#linux). Then carry on here from Step 3.
+No technical knowledge needed. Works on Windows 10 and 11, Macs with Apple Silicon, and Linux.
 
 **You'll need:**
 
-- A Windows PC (or a Mac / Linux PC, see above) and a microphone.
+- A Windows PC, a Mac with an M1 chip or newer (macOS 14+), or a Linux PC, and a microphone.
 - About **4 GB** of free disk space (about 7 GB to use an NVIDIA graphics card, 10 GB or more for an AMD one).
 - Internet for the **first start only**: the app downloads its models once (about 2 GB).
 - [OBS Studio](https://obsproject.com/) to show the pictures on stream. A browser tab works too.
 - A few pictures or GIFs: one or more for each mood.
 
-### Step 1: Download the app
+### Step 1: Install it
 
-1. At the top of this GitHub page, click the green **Code** button, then **Download ZIP**.
-2. Right-click the downloaded file (usually in **Downloads**), choose **Extract All…**, then **Extract**.
-3. Move the new folder somewhere you'll find again, like your Desktop.
+You paste one line, and it does the rest: it downloads the app, adds a shortcut, and starts it.
+
+**Windows**
+
+1. Click **Start**, type **PowerShell**, and press **Enter**. A window with a text prompt opens.
+2. Copy this line, paste it into that window (right-click pastes), and press **Enter**:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/install.ps1 | iex
+   ```
+
+3. If you have an NVIDIA graphics card, it asks whether to use it. Press **Enter** for yes: the app reacts faster and understands speech better. (AMD Radeon cards are offered too, but aren't tested yet.)
+
+**Mac or Linux**
+
+1. Open **Terminal** (Mac: press **⌘ Space**, type *Terminal*, press Return).
+2. Paste this line and press Return:
+
+   ```sh
+   curl -LsSf https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/install.sh | sh
+   ```
+
+3. Linux: if it says PortAudio is missing, run the `sudo` line it shows, then the line above again. With an NVIDIA graphics card, it asks whether to use it (press Return for yes). A Mac uses its graphics chip automatically.
+
+Prefer to download a ZIP, or want to see what the installer does? See [Installation](#installation).
 
 ### Step 2: Start it
 
-> [!TIP]
-> Got a gaming graphics card? In step 1, use **`run-gpu.bat`** (NVIDIA) or **`run-amd.bat`** (AMD Radeon RX 7000/9000, not yet tested on a real card) instead. It reacts faster and understands speech better, but the first start downloads several GB more. [Installation → Windows](#windows) helps you choose.
+The installer starts the app for you the first time.
 
-1. Open the folder and double-click **`run-cpu.bat`**.
-2. If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
-3. A black window opens with text scrolling by. **The very first start takes several minutes.** Later starts take seconds.
-4. When it shows `Setup page: http://127.0.0.1:8765/setup`, go on to Step 3.
+1. A window opens with text scrolling by. **The very first start takes several minutes** while it downloads what it needs. Later starts take seconds.
+2. When it's ready, the setup page opens in your browser.
+3. Mac: when macOS asks whether Terminal may use the microphone, click **Allow**.
+
+**Next time**, start it with the **Emotion Overlay** shortcut: on the desktop or in the Start menu on Windows, in the app menu on Linux, or in the **Applications** folder inside your home folder on a Mac (or type `emotion-overlay` in Terminal).
 
 > [!IMPORTANT]
-> Keep the black window open while you use the app. Closing it turns the app off.
+> Keep the app's window open while you use it. Closing it turns the app off.
 
 ### Step 3: Open the setup page
 
-In your web browser, go to **`127.0.0.1:8765/setup`**. This page controls everything. It only exists on your PC. The menu on the left (along the top on a phone) switches between its pages, and the picture at the top always shows what your overlay is showing.
+It opens by itself when the app starts; you can also go to **`127.0.0.1:8765/setup`** in your browser. This page controls everything. It only exists on your PC. The menu on the left (along the top on a phone) switches between its pages, and the picture at the top always shows what your overlay is showing.
 
 The first time, the bar at the top says **Loading…** while the models download. You can already add pictures (Step 5) meanwhile.
 
@@ -171,13 +193,38 @@ Python 3.11+ and [uv](https://docs.astral.sh/uv/) are used, but you don't need t
 
 Pick your system below. Every way of installing works the same once it's running: the first start downloads about 2 GB of models (plus about 1.6 GB for the larger speech model the first time a GPU is used), and after that the app starts offline. When the console or terminal shows `Setup page: http://127.0.0.1:8765/setup`, open that address and carry on with the [Beginner's guide](#beginners-guide) from Step 3.
 
-**Check an install** with the self-test, which loads every model, runs each once without the microphone, and names the step that fails: `run-cpu.bat --self-test` on Windows (or `run-gpu.bat` / `run-amd.bat`), `bash run-mac.command --self-test` on a Mac, or `uv run --extra cpu python -m emotion_overlay --self-test` on Linux (with your `--extra`).
+### One-line install (recommended)
+
+The lines from the [Beginner's guide](#step-1-install-it) download the app from this GitHub page, add a shortcut, and start it. Run the same line again to **update**: your pictures and settings are kept. You can read the scripts first: [`install.ps1`](install.ps1) (Windows), [`install.sh`](install.sh) (Mac, Linux).
+
+| | Windows | Mac, Linux |
+|---|---|---|
+| App folder (`config.yaml`, `data`) | `%LOCALAPPDATA%\Programs\Emotion Overlay` | `~/.local/share/emotion-overlay` |
+| Start it | **Emotion Overlay** shortcut (desktop, Start menu) | `emotion-overlay` in a terminal; Linux: the app menu; Mac: **Emotion Overlay** in `~/Applications` |
+
+To **uninstall**, paste into PowerShell (Windows):
+
+```powershell
+irm https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/uninstall.ps1 | iex
+```
+
+or into Terminal (Mac, Linux):
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/pjang123/speech-emotion-overlay/main/uninstall.sh | sh
+```
+
+- **What it does:** installs [uv](https://docs.astral.sh/uv/) if needed (uv installs Python and the packages on the first start), downloads this repository into the app folder, and adds the shortcut. It runs the same launchers as a ZIP install, described below for each system.
+- **Graphics card:** the installer asks when it finds an NVIDIA card (or an AMD card, which is untested) and remembers the answer. To change it later, run the install line again with your choice in front: Windows `$env:EMOTION_OVERLAY_PROCESSOR="nvidia"; irm … | iex`, Linux `curl … | EMOTION_OVERLAY_PROCESSOR=nvidia sh` (`cpu`, `nvidia` or `amd`).
+- **Uninstalling** asks whether to keep your pictures and settings (so a later install finds them) and whether to delete the downloaded models. It leaves uv installed.
+
+**Check an install** with the self-test, which loads every model, runs each once without the microphone, and names the step that fails: `emotion-overlay --self-test` on a Mac or Linux after the one-line install; `run-cpu.bat --self-test` in the app folder on Windows (or `run-gpu.bat` / `run-amd.bat`), `bash run-mac.command --self-test` on a Mac, or `uv run --extra cpu python -m emotion_overlay --self-test` on Linux (with your `--extra`).
 
 **Quick start once it's running:** open **http://127.0.0.1:8765/setup** → pick your mic → **Processor: Automatic** → add images (★ one as default) → calibrate → add the overlay to OBS and talk. The **Live** page shows what was heard and the scores; **Technical details** there has the timings.
 
 ### Windows
 
-Windows 10 or 11, 64-bit. The [Beginner's guide](#beginners-guide) walks through it; in short: download the ZIP from GitHub (**Code → Download ZIP**, then **Extract All…**) or `git clone https://github.com/pjang123/speech-emotion-overlay.git`, and double-click a launcher:
+Windows 10 or 11, 64-bit. The [one-line install](#one-line-install-recommended) does this for you. By hand: download the ZIP from GitHub (**Code → Download ZIP**, then **Extract All…**) or `git clone https://github.com/pjang123/speech-emotion-overlay.git`, and double-click a launcher:
 
 | Runs on | Launcher | Disk space | Environment |
 |---|---|---|---|
@@ -208,6 +255,8 @@ Macs with **Apple Silicon** (M1 or newer; Apple menu → **About This Mac** says
 > [!NOTE]
 > The Mac version is tested on GitHub's Apple Silicon machines (installing, every model, the test suite, a full run of the app), but those have no usable GPU, so **the Mac's GPU hasn't been tested on a real Mac yet**. If it gives you trouble, choose **Processor → CPU** on the setup page.
 
+Without the [one-line install](#one-line-install-recommended):
+
 1. Download the ZIP from GitHub (**Code → Download ZIP**; Safari unzips it) or `git clone https://github.com/pjang123/speech-emotion-overlay.git`.
 2. Open **Terminal** (**⌘ Space**, type *Terminal*), type `bash ` (with a space), drag **`run-mac.command`** from the app's folder into the window, and press Return. This works on every macOS version.
 
@@ -230,7 +279,7 @@ The first start takes several minutes (uv, Python and the packages go into `.ven
 
 ### Linux
 
-64-bit Linux on x86-64 (Ubuntu, Debian, Fedora, Arch…), with PipeWire or PulseAudio. Tested on Ubuntu 26.04 with the CPU and an NVIDIA GPU (RTX 5070 under WSL 2); AMD is untested. Disk space: about 4 GB (CPU), 7 GB (NVIDIA), 10 GB or more (AMD). There are no launchers or global hotkeys on Linux.
+64-bit Linux on x86-64 (Ubuntu, Debian, Fedora, Arch…), with PipeWire or PulseAudio. Tested on Ubuntu 26.04 with the CPU and an NVIDIA GPU (RTX 5070 under WSL 2); AMD is untested. Disk space: about 4 GB (CPU), 7 GB (NVIDIA), 10 GB or more (AMD). There are no global hotkeys on Linux. The [one-line install](#one-line-install-recommended) does steps 2 to 4 for you (and checks step 1); by hand:
 
 ```sh
 # 1. System packages: PortAudio (microphone), git, curl
@@ -293,13 +342,13 @@ For AMD on Windows use `run-amd.bat`: AMD's Windows build isn't on a package ind
 
 ### Updating and uninstalling
 
-**Updating:** with git, run `git pull` in the app's folder (on Linux, then `uv sync` with your `--extra`). With a ZIP, download the new one and copy `config.yaml` and the `data` folder over from the old folder. The launchers update the packages on their next start.
+**Updating:** after the one-line install, run its line again. With git, run `git pull` in the app's folder (on Linux, then `uv sync` with your `--extra`). With a ZIP, download the new one and copy `config.yaml` and the `data` folder over from the old folder. The launchers update the packages on their next start.
 
-**Uninstalling:**
+**Uninstalling:** after the one-line install, run the uninstall line (see [One-line install](#one-line-install-recommended)). Otherwise:
 
 1. Export a backup first if you want to keep your images and settings (**Backup → Export setup**), then delete the app's folder.
 2. Windows: also delete `%LOCALAPPDATA%\emotion-overlay` (the GPU environments and the compressed voice model). Mac: `~/Library/Caches/emotion-overlay`; Linux: `~/.cache/emotion-overlay`.
-3. Delete the downloaded models in the Hugging Face cache (`%USERPROFILE%\.cache\huggingface\hub` on Windows, `~/.cache/huggingface/hub` on Mac and Linux): the folders whose names contain `whisper`, `emotion-english-distilroberta` and `wavlm-large-categorical-emotion`. Leave the rest if other programs use Hugging Face models.
+3. Delete the downloaded models in the Hugging Face cache (`%USERPROFILE%\.cache\huggingface\hub` on Windows, `~/.cache/huggingface/hub` on Mac and Linux): the folders whose names contain `whisper`, `emotion-english-distilroberta` and `wavlm-large` (two folders). Leave the rest if other programs use Hugging Face models.
 4. Optional: remove uv with `uv self uninstall`, if nothing else uses it.
 
 ## Add the overlay to OBS
@@ -625,7 +674,7 @@ data_dir: data              # images, triggers, calibration
 | `--self-test` | Load every model, run each once without a mic, then exit. A good first check |
 | `--log-level DEBUG` | Verbose logs, including transcripts and any network requests |
 
-The launchers pass options on, for example `run-gpu.bat --self-test` on Windows or `bash run-mac.command --self-test` on a Mac.
+The launchers pass options on, for example `run-gpu.bat --self-test` on Windows, `bash run-mac.command --self-test` on a Mac, or `emotion-overlay --self-test` after the one-line install on a Mac or Linux.
 
 ## How it works
 
@@ -753,7 +802,7 @@ The server only listens on `127.0.0.1`, so other computers can't reach it. Web p
 ## Troubleshooting
 
 > [!TIP]
-> **Run the self-test first.** On Windows: `run-cpu.bat --self-test` (or with `run-gpu.bat` / `run-amd.bat`). On a Mac: `bash run-mac.command --self-test`. Anywhere: `uv run python -m emotion_overlay --self-test`, with the `--extra` you installed with after `uv run`. It loads and runs every model and names the step that fails. Each system's own problems are listed under [Installation](#installation).
+> **Run the self-test first.** After the one-line install on a Mac or Linux: `emotion-overlay --self-test`. On Windows: `run-cpu.bat --self-test` in the app folder (or with `run-gpu.bat` / `run-amd.bat`). On a Mac: `bash run-mac.command --self-test`. Anywhere: `uv run python -m emotion_overlay --self-test`, with the `--extra` you installed with after `uv run`. It loads and runs every model and names the step that fails. Each system's own problems are listed under [Installation](#installation).
 
 <details open>
 <summary><strong>Common problems</strong></summary>
@@ -812,6 +861,8 @@ The server only listens on `127.0.0.1`, so other computers can't reach it. Web p
 run-cpu.bat, run-gpu.bat,  Windows launchers: CPU, NVIDIA GPU and AMD GPU (the GPU
   run-amd.bat                ones each in their own environment)
 run-mac.command            Mac launcher (Apple Silicon; uses the GPU when it can)
+install.ps1, install.sh    One-line installers (Windows; Mac and Linux), also used to update
+uninstall.ps1, uninstall.sh
 .python-version            The Python version uv uses (3.13)
 LICENSE                    MIT licence
 pyproject.toml, uv.lock    Dependencies (extras: "gpu" = PyTorch for NVIDIA, "amd" = for AMD on Linux,
