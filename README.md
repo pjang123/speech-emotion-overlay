@@ -180,7 +180,7 @@ Windows 10 or 11, 64-bit. The [Beginner's guide](#beginners-guide) walks through
 
 | Runs on | Launcher | Disk space | Environment |
 |---|---|---|---|
-| The CPU (any PC) | `run-cpu.bat` | about 4 GB | `.venv` in the app's folder |
+| The CPU (any PC) | `run-cpu.bat` | about 4 GB | `%LOCALAPPDATA%\emotion-overlay\cpu-venv` |
 | An NVIDIA graphics card | `run-gpu.bat` | about 7 GB | `%LOCALAPPDATA%\emotion-overlay\gpu-venv` (CUDA build of PyTorch) |
 | An AMD Radeon graphics card | `run-amd.bat` | 10 GB or more | `%LOCALAPPDATA%\emotion-overlay\amd-venv` (AMD's ROCm build, Python 3.12) |
 
